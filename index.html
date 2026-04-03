@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PesoWise — Find the Best USD to PHP Exchange Rate</title>
+    <meta name="description" content="Compare real-time USD to PHP exchange rates across Wise, Remitly, Western Union, and more. See exactly how many pesos your dollars buy.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a1a;
+            --card: #111128;
+            --card-border: #1a1a3e;
+            --card-hover: #18183a;
+            --accent: #00d4aa;
+            --accent-dim: rgba(0, 212, 170, .12);
+            --text: #e8e8f0;
+            --subtle: #a0a0b8;
+            --dim: #666680;
+            --green: #27c93f;
+            --red: #ff5f56;
+            --yellow: #ffbd2e;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Hero ── */
+        .hero {
+            position: relative;
+            padding: 2rem 1.25rem 2.5rem;
+            text-align: center;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 100%;
+            background:
+                radial-gradient(ellipse 600px 400px at 50% 60%, rgba(0,212,170,.08), transparent),
+                radial-gradient(ellipse 400px 300px at 20% 20%, rgba(131,56,236,.06), transparent);
+            pointer-events: none;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 6vw, 3rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), #00f5c8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            position: relative;
+        }
+        .hero p {
+            color: var(--subtle);
+            font-size: 1.05rem;
+            margin-top: .5rem;
+            position: relative;
+        }
+        .hero .badge {
+            display: inline-block;
+            background: var(--accent-dim);
+            color: var(--accent);
+            padding: .3rem .8rem;
+            border-radius: 99px;
+            font-size: .8rem;
+            font-weight: 600;
+            margin-bottom: .75rem;
+            position: relative;
+        }
+        .rate-display {
+            margin-top: 1rem;
+            padding: .75rem 1.5rem;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            display: inline-block;
+            position: relative;
+        }
+        .rate-display .label { font-size: .8rem; color: var(--subtle); }
+        .rate-display .rate { font-size: 1.6rem; font-weight: 700; font-family: monospace; color: var(--accent); }
+        .rate-display .updated { font-size: .7rem; color: var(--dim); margin-top: .2rem; }
+
+        /* ── Amount Input ── */
+        .input-section {
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 0 1.25rem 1rem;
+            text-align: center;
+        }
+        .amount-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--card-border);
+            border-radius: 12px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 1.3rem;
+            font-family: monospace;
+            text-align: center;
+            transition: border-color .2s;
+        }
+        .amount-input:focus { outline: none; border-color: var(--accent); }
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            justify-content: center;
+            margin: .75rem 0 0;
+        }
+        .currency-flag {
+            font-size: 1.5rem;
+        }
+        .input-label {
+            font-size: .8rem;
+            color: var(--dim);
+        }
+        .input-group { text-align: center; }
+        .input-group label {
+            display: block;
+            font-size: .8rem;
+            color: var(--subtle);
+            margin-bottom: .4rem;
+        }
+
+        /* ── Results ── */
+        .results {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 0 1rem 2rem;
+        }
+        .results-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--subtle);
+            text-align: center;
+        }
+        .results-header .peso-amount {
+            font-size: 1.5rem;
+            color: var(--accent);
+            font-family: monospace;
+        }
+
+        .card-grid {
+            display: grid;
+            gap: .8rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 1.1rem 1.25rem;
+            display: grid;
+            align-items: center;
+            transition: border-color .2s, transform .15s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        .card.best {
+            border-color: var(--green);
+            background: linear-gradient(135deg, rgba(39, 201, 63, .06), var(--card));
+        }
+        .card.best::before {
+            content: '★ BEST VALUE';
+            position: absolute;
+            top: 0; right: 0;
+            background: var(--green);
+            color: #fff;
+            font-size: .6rem;
+            font-weight: 700;
+            padding: .25rem .65rem;
+            border-radius: 0 0 0 8px;
+            letter-spacing: .5px;
+        }
+
+        .card-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .card-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .7rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .card-info h3 {
+            font-size: .95rem;
+            font-weight: 600;
+        }
+        .card-info .method {
+            font-size: .75rem;
+            color: var(--dim);
+            margin-top: .15rem;
+        }
+        .card-right {
+            text-align: right;
+        }
+        .card-right .receives {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: monospace;
+            color: var(--accent);
+        }
+        .card-right .fee {
+            font-size: .75rem;
+            color: var(--dim);
+            margin-top: .15rem;
+        }
+        .card-right .rate {
+            font-size: .7rem;
+            color: var(--subtle);
+            font-family: monospace;
+            margin-top: .1rem;
+        }
+
+        /* ── Card Colors ── */
+        .logo-wise { background: #5f64d7; }
+        .logo-remitly { background: #4da957; }
+        .logo-wu { background: #fa0; color: #333; }
+        .logo-xoom { background: #2b6cb0; }
+        .logo-wire { background: #6b7280; }
+        .logo-arcx { background: #1e90ff; }
+        .logo-pdax { background: #f59e0b; }
+        .logo-solana { background: linear-gradient(135deg, #9945ff, #14f195); }
+        .logo-worldremit { background: #e63946; }
+        .logo-sendwave { background: #ff6b35; }
+
+        /* ── Info Section ── */
+        .info {
+            max-width: 860px;
+            margin: 1rem auto 0;
+            padding: 0 1rem 3rem;
+        }
+        .info-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 1.5rem;
+        }
+        .info-card h3 {
+            font-size: 1rem;
+            color: var(--accent);
+            margin-bottom: .75rem;
+        }
+        .info-card p, .info-card li {
+            color: var(--subtle);
+            font-size: .88rem;
+            line-height: 1.6;
+        }
+        .info-card .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center;
+            padding: 2rem 1.25rem;
+            color: var(--dim);
+            font-size: .75rem;
+        }
+        footer a { color: var(--accent); text-decoration: none; }
+
+        /* ── Mobile ── */
+        @media (max-width: 600px) {
+            .card-right { text-align: left; }
+            .card-left { flex-direction: column; align-items: flex-start; gap: .5rem; }
+            .card-logo { width: 36px; height: 36px; font-size: .6rem; }
+            .card { padding: 1rem; }
+            .amount-input { font-size: 1.1rem; }
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--dim);
+        }
+        .spinner {
+            width: 32px; height: 32px;
+            border: 3px solid var(--card-border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto .75rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<!-- Hero -->
+<header class="hero">
+    <div class="badge">🇵🇭 USD → PHP Remittance Comparison</div>
+    <h1>PesoWise</h1>
+    <p>Find the most pesos for your dollars. Updated live.</p>
+    <div class="rate-display">
+        <div class="label">Mid-Market Rate</div>
+        <div class="rate" id="midRate">Loading...</div>
+        <div class="updated" id="lastUpdated"></div>
+    </div>
+</header>
+
+<!-- Amount Input -->
+<section class="input-section">
+    <div class="input-group">
+        <label for="amount">How much are you sending? (USD)</label>
+        <input type="number" id="amount" class="amount-input" value="500" min="1" step="any">
+    </div>
+    <div class="input-row">
+        <span class="currency-flag">🇺🇸</span>
+        <span style="color: var(--subtle)">→</span>
+        <span class="currency-flag">🇵🇭</span>
+    </div>
+</section>
+
+<!-- Results -->
+<section class="results">
+    <div class="results-header">
+        You send <strong>$<span id="sendAmount">500</span></strong> → They receive <strong><span class="peso-amount" id="bestAmount">₱0</span></strong>
+    </div>
+    <div class="card-grid" id="cardGrid">
+        <div class="loading">
+            <div class="spinner"></div>
+            Fetching live rates...
+        </div>
+    </div>
+</section>
+
+<!-- Info -->
+<section class="info">
+    <div class="info-card">
+        <h3>💡 How We Compare</h3>
+        <div class="grid">
+            <div>
+                <p>We pull the real-time mid-market exchange rate and calculate how many pesos you'd actually receive through each service — factoring in their fees and markup over the real rate.</p>
+                <p style="margin-top: .5rem;">Mid-market rate is the rate banks trade with each other. It's the "real" rate with no markup.</p>
+            </div>
+            <div>
+                <p><strong>Pro tip:</strong> Traditional services like Western Union and banks often charge 3-5% hidden in the exchange rate markup. Digital-only services like Wise are closer to the real rate.</p>
+                <p style="margin-top: .5rem;"><strong>Crypto route:</strong> USDC on Solana network = pennies in fees, arrives in seconds. But requires both parties to know how to use crypto.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer>
+    Built with ❤️ by <a href="https://tcby04.github.io/curtis-tech/">Curtis Tech</a> ·
+    Rates are approximate and may vary ·
+    Always verify on the provider's website before sending ·
+    Last updated: <span id="footerDate"></span>
+</footer>
+
+<!-- Data file with service info -->
+<script src="js/services.js"></script>
+
+<!-- Main script -->
+<script>
+const amountInput = document.getElementById('amount');
+const cardGrid = document.getElementById('cardGrid');
+const midRateEl = document.getElementById('midRate');
+const lastUpdatedEl = document.getElementById('lastUpdated');
+const sendAmountEl = document.getElementById('sendAmount');
+const bestAmountEl = document.getElementById('bestAmount');
+const footerDate = document.getElementById('footerDate');
+
+let midRate = 0;
+let services = [];
+
+// Fetch the live mid-market rate
+async function fetchRate() {
+    try {
+        // Try primary API
+        let res = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+        let data = await res.json();
+        midRate = data.rates.PHP;
+    } catch {
+        try {
+            // Fallback
+            res = await fetch('https://open.er-api.app/v6/latest/USD');
+            data = await res.json();
+            midRate = data.rates.PHP;
+        } catch {
+            midRate = 60.52; // Fallback to last known rate
+        }
+    }
+    midRateEl.textContent = `₱${midRate.toFixed(4)}`;
+    const now = new Date();
+    lastUpdatedEl.textContent = `Updated ${now.toLocaleString()}`;
+    footerDate.textContent = now.toLocaleDateString();
+}
+
+// Calculate what each service would deliver
+function calculateService(service) {
+    const amount = parseFloat(amountInput?.value) || 500;
+
+    // Fee structure
+    let fee = 0;
+    let rateMarkup = 0; // How much worse than mid-market
+
+    switch (service.name) {
+        case 'Wise':
+            fee = amount * 0.0041 + 0.39; // ~0.41% + fixed
+            rateMarkup = 0.005; // ~0.5% markup
+            break;
+        case 'Remitly':
+            if (service.speed === 'express') {
+                fee = 3.99;
+                rateMarkup = 0.015; // 1.5% markup
+            } else {
+                fee = 0;
+                rateMarkup = 0.01; // 1% markup
+            }
+            break;
+        case 'WorldRemit':
+            fee = 3.99;
+            rateMarkup = 0.015;
+            break;
+        case 'Sendwave':
+            fee = 2.99;
+            rateMarkup = 0.02;
+            break;
+        case 'Xoom':
+            fee = amount * 0.045;
+            rateMarkup = 0.025;
+            break;
+        case 'Western Union':
+            fee = amount * 0.05;
+            rateMarkup = 0.035;
+            break;
+        case 'Bank Wire':
+            fee = 25 + (amount * 0.02);
+            rateMarkup = 0.025;
+            break;
+        case 'Arculus':
+            fee = amount * 0.01;
+            rateMarkup = 0.01;
+            break;
+        case 'PDAX':
+            fee = amount * 0.015;
+            rateMarkup = 0.015;
+            break;
+        case 'USDC (Solana)':
+            fee = 0.01; // Network fee
+            rateMarkup = 0.001;
+            break;
+        default:
+            fee = 0;
+            rateMarkup = 0.02;
+    }
+
+    const actualRate = midRate * (1 - rateMarkup);
+    const afterFee = amount - fee;
+    const receives = afterFee * actualRate;
+    const totalCostPercent = ((amount - (receives / midRate)) / amount * 100);
+
+    return service.name + (service.speed ? ` (${service.speed})` : '');
+    return {
+        ...service,
+        fee: fee,
+        rateMarkup: rateMarkup,
+        actualRate: actualRate,
+        afterFee: afterFee,
+        receives: receives,
+        totalCostPercent: totalCostPercent,
+    };
+}
+
+// Render all cards
+function renderCards() {
+    const amount = parseFloat(amountInput?.value) || 500;
+    sendAmountEl.textContent = amount.toLocaleString();
+
+    const results = SERVICES.map(s => {
+        let fee = 0, rateMarkup = 0;
+        switch (s.name) {
+            case 'Wise':
+                fee = amount * 0.0041 + 0.39;
+                rateMarkup = 0.005;
+                break;
+            case 'Remitly':
+                fee = s.speed === 'Express' ? 3.99 : 0;
+                rateMarkup = s.speed === 'Express' ? 0.015 : 0.01;
+                break;
+            case 'WorldRemit':
+                fee = 3.99; rateMarkup = 0.015;
+                break;
+            case 'Sendwave':
+                fee = 2.99; rateMarkup = 0.02;
+                break;
+            case 'Xoom':
+                fee = amount * 0.045; rateMarkup = 0.025;
+                break;
+            case 'Western Union':
+                fee = amount * 0.05; rateMarkup = 0.035;
+                break;
+            case 'Bank Wire':
+                fee = 25 + amount * 0.02; rateMarkup = 0.025;
+                break;
+            case 'Coinbase (USDC)':
+                fee = amount * 0.005 + 0.01; rateMarkup = 0.001;
+                break;
+            default:
+                fee = 0; rateMarkup = 0.02;
+        }
+        const actualRate = midRate * (1 - rateMarkup);
+        const afterFee = amount - fee;
+        const receives = Math.max(0, afterFee * actualRate);
+        return {
+            ...s,
+            fee,
+            rateMarkup,
+            actualRate,
+            afterFee,
+            receives: Math.floor(receives * 100) / 100,
+        };
+    });
+
+    // Sort by how much you receive (best first)
+    results.sort((a, b) => b.receives - a.receives);
+
+    bestAmountEl.textContent = `₱${results[0].receives.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    cardGrid.innerHTML = results.map((r, i) => `
+        <a href="${r.url}" target="_blank" rel="noopener" class="card ${i === 0 ? 'best' : ''}">
+            <div class="card-left">
+                <div class="card-logo logo-${r.logo}">${r.logoText}</div>
+                <div class="card-info">
+                    <h3>${r.name}${r.speed ? ` — ${r.speed}` : ''}</h3>
+                    <div class="method">${r.method}</div>
+                </div>
+            </div>
+            <div class="card-right">
+                <div class="receives">₱${r.receives.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <div class="fee">Fee: $${r.fee.toFixed(2)}${r.rateMarkup > 0 ? ` (${r.rateMarkup * 100}% rate markup)` : ''}</div>
+                <div class="rate">Rate: ₱${r.actualRate.toFixed(4)} / USD</div>
+            </div>
+        </a>
+    `).join('');
+}
+
+// Initialize
+async function init() {
+    await fetchRate();
+    renderCards();
+}
+
+amountInput?.addEventListener('input', renderCards);
+
+init();
+</script>
+
+</body>
+</html>
